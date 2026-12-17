@@ -113,7 +113,10 @@ public class MenuPlugin extends JavaPlugin implements Listener {
             return true;
         });
         Bukkit.getScheduler().runTaskTimer(this, this::save, 6000L, 6000L);
-        for (Player p : Bukkit.getOnlinePlayers()) giveButton(p);
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            updateSeriesIdentity(p);
+            giveButton(p);
+        }
     }
 
     @Override
@@ -409,10 +412,19 @@ public class MenuPlugin extends JavaPlugin implements Listener {
     private void add(Player p, String path, int n) { data.set(k(p, path), get(p, path) + n); }
     private int level(Player p) { return get(p, "xp") / 100 + 1; }
 
+    /** Publikasikan level buatan Digidaw Series lewat nama di player list.
+     * Client Fabric membaca komponen vanilla ini; tidak perlu protokol/mod tambahan di server.
+     */
+    private void updateSeriesIdentity(Player p) {
+        int lvl = level(p);
+        p.setPlayerListName("§bLv." + lvl + " §7[" + rank(lvl) + "] §f" + p.getName());
+    }
+
     private void addXp(Player p, int n) {
         int before = level(p);
         add(p, "xp", n);
         int after = level(p);
+        updateSeriesIdentity(p);
         if (after > before) {
             p.sendMessage(mm.deserialize("<aqua>Naik level! Sekarang <white>Lv." + after));
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
@@ -466,6 +478,7 @@ public class MenuPlugin extends JavaPlugin implements Listener {
 
     @EventHandler public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
+        updateSeriesIdentity(p);
         giveButton(p);
         Bukkit.getScheduler().runTaskLater(this, () -> { if (p.isOnline()) sendPack(p); }, 20L);
     }
