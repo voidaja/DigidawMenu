@@ -1,0 +1,69 @@
+# Tombol pembuka menu (slot hotbar 0-8, 8 = paling kanan)
+button:
+  # false = menu hanya dibuka lewat /menu. true = tambah item tombol di hotbar.
+  enabled: false
+  slot: 8
+  name: "<aqua><bold>MENU"
+  # Model item dari resource pack (hanya dipakai kalau pemain sudah memuat pack-nya)
+  item-model: "digidaw:menu_button"
+
+# Tampilan panel kanan. Ukuran bisa dipilih tiap pemain dengan: /menu size kecil|sedang|besar
+#   kecil  = layar kecil / GUI scale besar (laptop)
+#   sedang = layar 1920x1080 dengan GUI scale 3 (mirip referensi)
+#   besar  = GUI scale 2 di layar besar
+# offset-x = jarak tepi kiri panel dari tengah layar (piksel GUI). Makin besar = makin ke kanan.
+# Kalau panel terpotong di sisi kanan, kecilkan angkanya.
+hud:
+  default-size: sedang
+  # Animasi masuk/keluar panel (geser dari kanan, karakter geser dari kiri).
+  animation: true
+  animation-ticks: 12   # lama animasi masuk (20 tick = 1 detik)
+  offset-x:
+    kecil: 60
+    sedang: 40
+    besar: 115
+
+# Resource pack tampilan menu (file DigidawMenu-ResourcePack.zip).
+# Upload zip-nya ke hosting (link langsung ke file), lalu isi url dan sha1 di bawah.
+# Tanpa pack, menu otomatis memakai tampilan item biasa.
+resourcepack:
+  enabled: true
+  url: ""
+  sha1: "415f71af5f10d52bc4c876310fdebbe6e18c6cef"
+  required: false
+
+# Karakter (skin + armor + item di tangan) yang tampil di samping menu
+character:
+  enabled: true
+  distance: 1.9   # jarak dari pemain (blok)
+  angle: 32       # geser ke kiri layar (derajat), makin besar makin ke pinggir
+
+xp:
+  per-kill: 5
+  per-block: 1
+
+daily:
+  kill:
+    target: 20
+    xp: 50
+  break:
+    target: 100
+    xp: 50
+
+milestone:
+  xp: 200
+  kills: [100, 500, 1000]
+  blocks: [1000, 5000, 10000]
+
+# Hadiah Level Pass (level 1-45). %player% diganti nama pemain.
+levelpass:
+  rewards:
+    "2":
+      name: "5 Diamond"
+      commands: ["give %player% diamond 5"]
+    "5":
+      name: "16 Golden Apple"
+      commands: ["give %player% golden_apple 16"]
+    "10":
+      name: "Netherite Ingot"
+      commands: ["give %player% netherite_ingot 1"]

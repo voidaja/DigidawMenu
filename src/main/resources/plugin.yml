@@ -1,0 +1,13 @@
+name: DigidawMenu
+main: id.digidaw.menu.MenuPlugin
+version: 2.0.0
+api-version: '26.3'
+description: DigidawMenu server systems for Paper 26.3
+commands:
+  menu:
+    description: Buka menu utama DigidawMenu
+    usage: /menu
+permissions:
+  digidawmenu.use:
+    description: Allows opening DigidawMenu
+    default: true
