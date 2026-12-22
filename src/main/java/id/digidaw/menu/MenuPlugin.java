@@ -47,6 +47,8 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -70,6 +72,7 @@ public class MenuPlugin extends JavaPlugin implements Listener {
     private static final String CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-[]";
     private static final int BUTTONS = 6;               // profile, daily, pass, milestone, mahkota, surat
     private static final UUID PACK_ID = UUID.nameUUIDFromBytes("digidaw-menu-pack".getBytes());
+    private static final String PROFILE_STATS_CHANNEL = "digidawmenu:profile_stats";
 
     private final MiniMessage mm = MiniMessage.miniMessage();
     private NamespacedKey buttonKey;
@@ -106,6 +109,10 @@ public class MenuPlugin extends JavaPlugin implements Listener {
         dataFile = new File(getDataFolder(), "data.yml");
         data = YamlConfiguration.loadConfiguration(dataFile);
         Bukkit.getPluginManager().registerEvents(this, this);
+        Bukkit.getMessenger().registerOutgoingPluginChannel(this, PROFILE_STATS_CHANNEL);
+        Bukkit.getScheduler().runTaskTimer(this, () -> {
+            for (Player player : Bukkit.getOnlinePlayers()) sendProfileStats(player);
+        }, 40L, 100L);
         getCommand("menu").setExecutor((sender, cmd, label, args) -> {
             if (!(sender instanceof Player p)) return true;
             if (args.length >= 1 && args[0].equalsIgnoreCase("size")) handleSize(p, args);
@@ -121,6 +128,7 @@ public class MenuPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        Bukkit.getMessenger().unregisterOutgoingPluginChannel(this, PROFILE_STATS_CHANNEL);
         for (Player p : Bukkit.getOnlinePlayers()) stopHud(p);
         for (Mannequin m : characters.values()) if (m.isValid()) m.remove();
         characters.clear();
@@ -415,6 +423,54 @@ public class MenuPlugin extends JavaPlugin implements Listener {
     /** Publikasikan level buatan Digidaw Series lewat nama di player list.
      * Client Fabric membaca komponen vanilla ini; tidak perlu protokol/mod tambahan di server.
      */
+    /**
+     * Send the current player's own profile statistics to the Fabric client.
+     * Wire format: 12 signed 32-bit integers, in the same order as the client UI.
+     */
+    private void sendProfileStats(Player p) {
+        if (!p.isOnline()) return;
+        int deaths = p.getStatistic(Statistic.DEATHS);
+        int playTicks = p.getStatistic(Statistic.PLAY_ONE_MINUTE);
+        int blocksBroken = get(p, "stat.blocks");
+        int blocksPlaced = 0;
+        int crafted = 0;
+        for (Material material : Material.values()) {
+            if (!material.isItem()) continue;
+            try {
+                if (material.isBlock()) blocksPlaced += p.getStatistic(Statistic.USE_ITEM, material);
+                crafted += p.getStatistic(Statistic.CRAFT_ITEM, material);
+            } catch (IllegalArgumentException ignored) {
+                // Some materials do not have a statistic entry on every server version.
+            }
+        }
+        int mobKills = get(p, "stat.kills");
+        int playerKills = p.getStatistic(Statistic.PLAYER_KILLS);
+        int distanceWalked = p.getStatistic(Statistic.WALK_ONE_CM);
+        int jumps = p.getStatistic(Statistic.JUMP);
+        int fishCaught = p.getStatistic(Statistic.FISH_CAUGHT);
+        int animalsBred = p.getStatistic(Statistic.ANIMALS_BRED);
+        int trades = p.getStatistic(Statistic.TRADED_WITH_VILLAGER);
+        try {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream(48);
+            DataOutputStream out = new DataOutputStream(bytes);
+            out.writeInt(deaths);
+            out.writeInt(playTicks);
+            out.writeInt(blocksBroken);
+            out.writeInt(blocksPlaced);
+            out.writeInt(mobKills);
+            out.writeInt(playerKills);
+            out.writeInt(distanceWalked);
+            out.writeInt(jumps);
+            out.writeInt(fishCaught);
+            out.writeInt(animalsBred);
+            out.writeInt(trades);
+            out.writeInt(crafted);
+            p.sendPluginMessage(this, PROFILE_STATS_CHANNEL, bytes.toByteArray());
+        } catch (IOException impossible) {
+            getLogger().warning("Gagal mengirim statistik profil: " + impossible.getMessage());
+        }
+    }
+
     private void updateSeriesIdentity(Player p) {
         int lvl = level(p);
         p.setPlayerListName("§bLv." + lvl + " §7[" + rank(lvl) + "] §f" + p.getName());
@@ -480,7 +536,9 @@ public class MenuPlugin extends JavaPlugin implements Listener {
         Player p = e.getPlayer();
         updateSeriesIdentity(p);
         giveButton(p);
-        Bukkit.getScheduler().runTaskLater(this, () -> { if (p.isOnline()) sendPack(p); }, 20L);
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            if (p.isOnline()) { sendPack(p); sendProfileStats(p); }
+        }, 20L);
     }
 
     @EventHandler public void onRespawn(PlayerRespawnEvent e) {
